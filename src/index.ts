@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import os from "node:os";
+import { open, realpath } from "node:fs/promises";
+import path from "node:path";
 // Signals numbers
 
 const SIGNALS: Record<number, string> = {
@@ -70,10 +71,42 @@ async function checkUrl(url: string): Promise<string> {
   }
 }
 
+const LOG_DIR = process.env.LOG_DIR ?? "logs"; // kaun sa folder parhne ki ijazat hai
+
+async function tailLog(file: string, lines: number): Promise<string> {
+  let handle;
+  try {
+    // 1. asli raasta nikalo (symlinks aur ../ sab khol kar)
+    const base = await realpath(LOG_DIR);
+    const full = await realpath(path.resolve(base, file));
+
+    // 2. security: kya ye LOG_DIR ke ANDAR hai?
+    if (!full.startsWith(base + path.sep)) {
+      return `Refused: only files inside ${base} can be read.`;
+    }
+
+    // 3. sirf AAKHRI 64 KB parho (log files bohat bari ho sakti hain)
+    handle = await open(full, "r");
+    const { size } = await handle.stat();
+    const chunk = Math.min(size, 64 * 1024);
+    const buf = Buffer.alloc(chunk);
+    await handle.read(buf, 0, chunk, size - chunk); // file ke aakhir se parho
+
+    // 4. lines mein todo aur aakhri N do
+    const all = buf.toString("utf8").split("\n");
+    if (all[all.length - 1] === "") all.pop();
+    return all.slice(-lines).join("\n") || "(file is empty)";
+  } catch (err) {
+    return `Could not read ${file}: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    await handle?.close(); // jo kholo, wo band karo 🔑
+  }
+}
+
 function buildServer(): McpServer {
   const server = new McpServer({ name: "server-doctor", version: "0.1.0" });
 
-  ((server.registerTool(
+  (((server.registerTool(
     "explain_exit_code",
     {
       description:
@@ -96,17 +129,39 @@ function buildServer(): McpServer {
       content: [{ type: "text", text: systemInfo() }],
     }),
   )),
+  server.registerTool(
+    "check_url",
+    {
+      description:
+        "Check if a website or API endpoint is up: returns the HTTP status code, its meaning and the response time",
+      inputSchema: z.object({
+        url: z.url().describe("Full URL, e.g. https://example.com"),
+      }),
+    },
+    async ({ url }) => ({
+      content: [{ type: "text", text: await checkUrl(url) }],
+    }),
+  )),
     server.registerTool(
-      "check_url",
+      "tail_log",
       {
         description:
-          "Check if a website or API endpoint is up: returns the HTTP status code, its meaning and the response time",
+          "Show the last lines of a log file from the allowed logs folder, e.g. app.log",
         inputSchema: z.object({
-          url: z.url().describe("Full URL, e.g. https://example.com"),
+          file: z
+            .string()
+            .describe("Log file name inside the logs folder, e.g. app.log"),
+          lines: z
+            .number()
+            .int()
+            .min(1)
+            .max(200)
+            .default(20)
+            .describe("How many lines, 1-200"),
         }),
       },
-      async ({ url }) => ({
-        content: [{ type: "text", text: await checkUrl(url) }],
+      async ({ file, lines }) => ({
+        content: [{ type: "text", text: await tailLog(file, lines) }],
       }),
     ));
 
