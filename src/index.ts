@@ -1,12 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import * as z from "zod/v4";
-import { open, realpath } from "node:fs/promises";
-import path from "node:path";
 import { registerExitCodeTool } from "./tools/exitCode.js";
 import { registerSystemInfoTool } from "./tools/systemInfo.js"; // NAYA
 import { registerCheckUrlTool } from "./tools/checkUrl.js";
 import { registerTailLogTool } from "./tools/tailLog.js";
+import { registerDiskUsageTool } from "./tools/diskUsage.js";
+import { registerTopProcessesTool } from "./tools/topProcesses.js";
 
 /* ---------- server ---------- */
 function buildServer(): McpServer {
@@ -16,6 +15,8 @@ function buildServer(): McpServer {
   registerSystemInfoTool(server);
   registerCheckUrlTool(server);
   registerTailLogTool(server);
+  registerDiskUsageTool(server);
+  registerTopProcessesTool(server);
   return server;
 }
 
