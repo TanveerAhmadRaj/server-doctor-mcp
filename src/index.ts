@@ -1,28 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
+import os from "node:os";
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
-// Signals numbers
+import { registerExitCodeTool } from "./tools/exitCode.js"; // NAYA
 
-const SIGNALS: Record<number, string> = {
-  2: "SIGINT: interrupted (Ctrl +C)",
-  9: "SIGKILL: force-killed, often by OOM killer (out of memory)",
-  11: "SIGSEGV: segmentation fault (invalid memory access)",
-  15: "SIGTERM: asked to stop gracefully (eg. docker stop)",
-};
-
-function explainExitCode(code: number): string {
-  if (code === 0) return "Exit code 0: success.";
-  if (code === 127) return "Exit code 127: command not found.";
-  if (code > 128) {
-    const signal = code - 128;
-    const meaning = SIGNALS[signal] ?? `signal ${signal}`;
-    return `Exit code ${code} = 128 + ${signal}: killed by ${meaning}.`;
-  }
-  return `Exit code ${code}: the program exited with an error (meaning depends on the program).`;
-}
-
+/* ---------- system_info ---------- */
 function systemInfo(): string {
   const GB = 1024 ** 3;
   const total = os.totalmem() / GB;
@@ -38,6 +22,8 @@ function systemInfo(): string {
     `Uptime: ${hours.toFixed(1)} hours`,
   ].join("\n");
 }
+
+/* ---------- check_url ---------- */
 function statusMeaning(status: number): string {
   if (status >= 200 && status < 300) return "OK, the site is working";
   if (status >= 300 && status < 400) return "redirect";
@@ -59,8 +45,8 @@ async function checkUrl(url: string): Promise<string> {
   const start = Date.now();
   try {
     const res = await fetch(url, {
-      redirect: "manual", // redirect khud follow mat karo, dikhao
-      signal: AbortSignal.timeout(10_000), // 10 second se zyada intezaar nahi
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
     });
     const ms = Date.now() - start;
     return `${url} → HTTP ${res.status} (${statusMeaning(res.status)}) in ${ms} ms`;
@@ -71,54 +57,41 @@ async function checkUrl(url: string): Promise<string> {
   }
 }
 
-const LOG_DIR = process.env.LOG_DIR ?? "logs"; // kaun sa folder parhne ki ijazat hai
+/* ---------- tail_log ---------- */
+const LOG_DIR = process.env.LOG_DIR ?? "logs";
 
 async function tailLog(file: string, lines: number): Promise<string> {
   let handle;
   try {
-    // 1. asli raasta nikalo (symlinks aur ../ sab khol kar)
     const base = await realpath(LOG_DIR);
     const full = await realpath(path.resolve(base, file));
 
-    // 2. security: kya ye LOG_DIR ke ANDAR hai?
     if (!full.startsWith(base + path.sep)) {
       return `Refused: only files inside ${base} can be read.`;
     }
 
-    // 3. sirf AAKHRI 64 KB parho (log files bohat bari ho sakti hain)
     handle = await open(full, "r");
     const { size } = await handle.stat();
     const chunk = Math.min(size, 64 * 1024);
     const buf = Buffer.alloc(chunk);
-    await handle.read(buf, 0, chunk, size - chunk); // file ke aakhir se parho
+    await handle.read(buf, 0, chunk, size - chunk);
 
-    // 4. lines mein todo aur aakhri N do
     const all = buf.toString("utf8").split("\n");
     if (all[all.length - 1] === "") all.pop();
     return all.slice(-lines).join("\n") || "(file is empty)";
   } catch (err) {
     return `Could not read ${file}: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
-    await handle?.close(); // jo kholo, wo band karo 🔑
+    await handle?.close();
   }
 }
 
+/* ---------- server ---------- */
 function buildServer(): McpServer {
   const server = new McpServer({ name: "server-doctor", version: "0.1.0" });
 
-  (((server.registerTool(
-    "explain_exit_code",
-    {
-      description:
-        "Explain what a Linux/Docker process exit code means, e.g. 137 or 139",
-      inputSchema: z.object({
-        code: z.number().int().min(0).max(255).describe("The exit code, 0-255"),
-      }),
-    },
-    async ({ code }) => ({
-      content: [{ type: "text", text: explainExitCode(code) }],
-    }),
-  ),
+  registerExitCodeTool(server); // NAYA: ek line!
+
   server.registerTool(
     "system_info",
     {
@@ -128,7 +101,8 @@ function buildServer(): McpServer {
     async () => ({
       content: [{ type: "text", text: systemInfo() }],
     }),
-  )),
+  );
+
   server.registerTool(
     "check_url",
     {
@@ -141,29 +115,30 @@ function buildServer(): McpServer {
     async ({ url }) => ({
       content: [{ type: "text", text: await checkUrl(url) }],
     }),
-  )),
-    server.registerTool(
-      "tail_log",
-      {
-        description:
-          "Show the last lines of a log file from the allowed logs folder, e.g. app.log",
-        inputSchema: z.object({
-          file: z
-            .string()
-            .describe("Log file name inside the logs folder, e.g. app.log"),
-          lines: z
-            .number()
-            .int()
-            .min(1)
-            .max(200)
-            .default(20)
-            .describe("How many lines, 1-200"),
-        }),
-      },
-      async ({ file, lines }) => ({
-        content: [{ type: "text", text: await tailLog(file, lines) }],
+  );
+
+  server.registerTool(
+    "tail_log",
+    {
+      description:
+        "Show the last lines of a log file from the allowed logs folder, e.g. app.log",
+      inputSchema: z.object({
+        file: z
+          .string()
+          .describe("Log file name inside the logs folder, e.g. app.log"),
+        lines: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .default(20)
+          .describe("How many lines, 1-200"),
       }),
-    ));
+    },
+    async ({ file, lines }) => ({
+      content: [{ type: "text", text: await tailLog(file, lines) }],
+    }),
+  );
 
   return server;
 }
