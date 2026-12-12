@@ -1,13 +1,19 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
-import * as z from "zod/v4";
+
 const LOG_DIR = process.env.LOG_DIR ?? "logs";
 
-export async function tailLog(file: string, lines: number): Promise<string> {
+// NAYA: teesra parameter baseDir (test apna folder de sake; warna LOG_DIR)
+export async function tailLog(
+  file: string,
+  lines: number,
+  baseDir: string = LOG_DIR,
+): Promise<string> {
   let handle;
   try {
-    const base = await realpath(LOG_DIR);
+    const base = await realpath(baseDir); // NAYA: LOG_DIR ki jagah baseDir
     const full = await realpath(path.resolve(base, file));
 
     if (!full.startsWith(base + path.sep)) {
@@ -50,7 +56,7 @@ export function registerTailLogTool(server: McpServer): void {
       }),
     },
     async ({ file, lines }) => ({
-      content: [{ type: "text", text: await tailLog(file, lines) }],
+      content: [{ type: "text", text: await tailLog(file, lines) }], // tool: baseDir nahi diya → LOG_DIR
     }),
   );
 }
