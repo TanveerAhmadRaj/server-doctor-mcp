@@ -1,27 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import os from "node:os";
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
-import { registerExitCodeTool } from "./tools/exitCode.js"; // NAYA
-
-/* ---------- system_info ---------- */
-function systemInfo(): string {
-  const GB = 1024 ** 3;
-  const total = os.totalmem() / GB;
-  const free = os.freemem() / GB;
-  const usedPct = ((total - free) / total) * 100;
-  const [load1, load5, load15] = os.loadavg();
-  const cores = os.cpus().length;
-  const hours = os.uptime() / 3600;
-
-  return [
-    `Memory: ${(total - free).toFixed(1)} GB used of ${total.toFixed(1)} GB (${usedPct.toFixed(0)}%)`,
-    `CPU load (1/5/15 min): ${load1.toFixed(2)} / ${load5.toFixed(2)} / ${load15.toFixed(2)} on ${cores} cores`,
-    `Uptime: ${hours.toFixed(1)} hours`,
-  ].join("\n");
-}
+import { registerExitCodeTool } from "./tools/exitCode.js";
+import { registerSystemInfoTool } from "./tools/systemInfo.js"; // NAYA
 
 /* ---------- check_url ---------- */
 function statusMeaning(status: number): string {
@@ -90,18 +73,8 @@ async function tailLog(file: string, lines: number): Promise<string> {
 function buildServer(): McpServer {
   const server = new McpServer({ name: "server-doctor", version: "0.1.0" });
 
-  registerExitCodeTool(server); // NAYA: ek line!
-
-  server.registerTool(
-    "system_info",
-    {
-      description:
-        "Get the current memory usage, CPU load and uptime of the server",
-    },
-    async () => ({
-      content: [{ type: "text", text: systemInfo() }],
-    }),
-  );
+  registerExitCodeTool(server);
+  registerSystemInfoTool(server); // NAYA
 
   server.registerTool(
     "check_url",
