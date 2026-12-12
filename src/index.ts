@@ -5,6 +5,7 @@ import { open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { registerExitCodeTool } from "./tools/exitCode.js";
 import { registerSystemInfoTool } from "./tools/systemInfo.js"; // NAYA
+import { registerCheckUrlTool } from "./tools/checkUrl.js";
 
 /* ---------- check_url ---------- */
 function statusMeaning(status: number): string {
@@ -74,21 +75,8 @@ function buildServer(): McpServer {
   const server = new McpServer({ name: "server-doctor", version: "0.1.0" });
 
   registerExitCodeTool(server);
-  registerSystemInfoTool(server); // NAYA
-
-  server.registerTool(
-    "check_url",
-    {
-      description:
-        "Check if a website or API endpoint is up: returns the HTTP status code, its meaning and the response time",
-      inputSchema: z.object({
-        url: z.url().describe("Full URL, e.g. https://example.com"),
-      }),
-    },
-    async ({ url }) => ({
-      content: [{ type: "text", text: await checkUrl(url) }],
-    }),
-  );
+  registerSystemInfoTool(server);
+  registerCheckUrlTool(server);
 
   server.registerTool(
     "tail_log",
