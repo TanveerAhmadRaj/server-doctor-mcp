@@ -1,17 +1,24 @@
 {
   "name": "server-doctor-mcp",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "An MCP server that gives AI assistants server troubleshooting tools: exit codes, system info, URL checks and safe log reading",
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
     "start": "tsx src/index.ts",
     "inspect": "npx @modelcontextprotocol/inspector npx tsx src/index.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "prepublishOnly": "npm run build && npm test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "devops",
+    "troubleshooting",
+    "ai-tools"
+  ],
+  "author": "Tanveer Ahmad",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@modelcontextprotocol/server": "^2.5.0",
@@ -22,5 +29,18 @@
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "server-doctor-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TanveerAhmadRaj/server-doctor-mcp.git"
   }
 }
