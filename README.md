@@ -1,7 +1,12 @@
 # 🩺 server-doctor-mcp
 
+[![npm](https://img.shields.io/npm/v/server-doctor-mcp)](https://www.npmjs.com/package/server-doctor-mcp)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 An **MCP (Model Context Protocol) server** that gives AI assistants like Claude practical **server troubleshooting tools**.
 Ask your AI *"my container exited with 137, why?"* or *"is my site up?"*, and it can call these tools to find out.
+
+Built with TypeScript and the official MCP TypeScript SDK (v2).
 
 ![server-doctor explaining exit code 137](docs/demo.png)
 
@@ -15,8 +20,31 @@ Ask your AI *"my container exited with 137, why?"* or *"is my site up?"*, and it
 
 The AI picks the right tool and explains the result in plain words.
 
+## Quick start
 
-Built with TypeScript and the official MCP TypeScript SDK (v2).
+Requires **Node.js 20+**. No install needed:
+
+```bash
+npx -y server-doctor-mcp
+```
+
+Try the tools in the MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector npx -y server-doctor-mcp
+```
+
+## Connect to Claude Code
+
+```bash
+claude mcp add server-doctor -- npx -y server-doctor-mcp
+```
+
+Use a different logs folder for `tail_log`:
+
+```bash
+LOG_DIR=/var/log/myapp npx -y server-doctor-mcp
+```
 
 ## Tools
 
@@ -26,6 +54,11 @@ Built with TypeScript and the official MCP TypeScript SDK (v2).
 | `system_info` | Memory usage, CPU load average (1/5/15 min) and uptime |
 | `check_url` | HTTP status, its meaning (e.g. 502 = backend not responding) and response time, with a 10 s timeout |
 | `tail_log` | Last N lines of a log file, reading only the last 64 KB so huge logs stay cheap |
+| `disk_usage` | Used / total / free disk space like `df -h`, with a warning when almost full |
+| `top_processes` | Processes using the most memory (RSS) with their full command, read from `/proc` |
+
+All tools are **read-only**: they never change anything on the server, and they are annotated with
+`readOnlyHint: true` so MCP clients know they are safe to run.
 
 ## Security
 
@@ -33,44 +66,37 @@ Built with TypeScript and the official MCP TypeScript SDK (v2).
 Paths are resolved with `realpath`, so `../.env`, absolute paths like `/etc/passwd` and symlinks that point outside are **refused** (path traversal protection).
 Inputs are validated with Zod before any handler runs.
 
-## Getting started
-
-Requires **Node.js 20+**.
-
-```bash
-git clone git@github.com:TanveerAhmadRaj/server-doctor-mcp.git
-cd server-doctor-mcp
-npm install
-npm run inspect      # test the tools in the MCP Inspector
-```
-
-Use a different logs folder:
-
-```bash
-LOG_DIR=/var/log/myapp npm start
-```
-
-## Connect to Claude Code
-
-```bash
-claude mcp add server-doctor -- npx tsx /full/path/to/server-doctor-mcp/src/index.ts
-```
-
 ## How it works
 
 The server talks **JSON-RPC over stdio**: the client starts it as a child process and sends messages on stdin, the server answers on stdout.
 That's why all logging goes to **stderr** (`console.error`): stdout is reserved for the protocol.
 
-## Roadmap
-
-- `disk_usage` tool (like `df -h`)
-- `top_processes` tool (by memory / CPU)
-- Docker tools: list containers and their exit codes
-## Tests
-
-```bash
-npm test
+```
+src/
+├── index.ts          creates the server and registers the tools
+└── tools/            one file per tool
 ```
 
-14 Vitest tests cover exit codes, HTTP status meanings and `tail_log`,
+## Development
+
+```bash
+git clone git@github.com:TanveerAhmadRaj/server-doctor-mcp.git
+cd server-doctor-mcp
+npm install
+npm test          # 14 Vitest tests
+npm run inspect   # run from source in the MCP Inspector
+npm run build     # compile TypeScript to dist/
+```
+
+The tests cover exit codes, HTTP status meanings and `tail_log`,
 including **path traversal refusal** (`../package.json`, `/etc/passwd`) using a temporary logs folder.
+
+## Roadmap
+
+- Structured output (machine-readable results alongside the text)
+- Docker tools: list containers and their exit codes
+- `check_port` tool: is a service listening on a port?
+
+## License
+
+MIT © Tanveer Ahmad
