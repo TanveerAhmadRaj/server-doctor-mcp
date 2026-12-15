@@ -42,5 +42,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TanveerAhmadRaj/server-doctor-mcp.git"
-  }
+  },
+  "mcpName": "io.github.TanveerAhmadRaj/server-doctor-mcp"
 }
