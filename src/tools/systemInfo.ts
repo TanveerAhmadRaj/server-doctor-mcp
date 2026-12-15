@@ -23,7 +23,13 @@ export function registerSystemInfoTool(server: McpServer): void {
     {
       description:
         "Get the current memory usage, CPU load and uptime of the server",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
     },
+
     async () => ({
       content: [{ type: "text", text: systemInfo() }],
     }),

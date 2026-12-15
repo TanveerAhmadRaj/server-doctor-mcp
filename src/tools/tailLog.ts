@@ -42,6 +42,11 @@ export function registerTailLogTool(server: McpServer): void {
     {
       description:
         "Show the last lines of a log file from the allowed logs folder, e.g. app.log",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
       inputSchema: z.object({
         file: z
           .string()

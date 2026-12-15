@@ -3,6 +3,19 @@
 An **MCP (Model Context Protocol) server** that gives AI assistants like Claude practical **server troubleshooting tools**.
 Ask your AI *"my container exited with 137, why?"* or *"is my site up?"*, and it can call these tools to find out.
 
+![server-doctor explaining exit code 137](docs/demo.png)
+
+## Ask your AI things like
+
+- "My Docker container exited with code 137. Why?"
+- "Is https://mysite.com up, and how fast is it?"
+- "Which processes are using the most memory?"
+- "Is the disk almost full?"
+- "Show me the last 50 lines of app.log"
+
+The AI picks the right tool and explains the result in plain words.
+
+
 Built with TypeScript and the official MCP TypeScript SDK (v2).
 
 ## Tools
@@ -53,3 +66,11 @@ That's why all logging goes to **stderr** (`console.error`): stdout is reserved 
 - `disk_usage` tool (like `df -h`)
 - `top_processes` tool (by memory / CPU)
 - Docker tools: list containers and their exit codes
+## Tests
+
+```bash
+npm test
+```
+
+14 Vitest tests cover exit codes, HTTP status meanings and `tail_log`,
+including **path traversal refusal** (`../package.json`, `/etc/passwd`) using a temporary logs folder.

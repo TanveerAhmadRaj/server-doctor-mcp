@@ -25,6 +25,11 @@ export function registerExitCodeTool(server: McpServer): void {
     {
       description:
         "Explain what a Linux/Docker process exit code means, e.g. 137 or 139",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
       inputSchema: z.object({
         code: z.number().int().min(0).max(255).describe("The exit code, 0-255"),
       }),

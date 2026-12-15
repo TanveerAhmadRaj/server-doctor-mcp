@@ -43,6 +43,11 @@ export function registerTopProcessesTool(server: McpServer): void {
     {
       description:
         "List the processes using the most memory (RSS) with their full command, like top or ps sorted by memory",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
       inputSchema: z.object({
         limit: z
           .number()

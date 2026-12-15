@@ -23,6 +23,11 @@ export function registerDiskUsageTool(server: McpServer): void {
     {
       description:
         "Check disk space for a path (like df -h): used, total, free and percentage, with a warning when almost full",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
       inputSchema: z.object({
         path: z
           .string()

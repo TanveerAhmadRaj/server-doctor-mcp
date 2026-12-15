@@ -40,6 +40,11 @@ export function registerCheckUrlTool(server: McpServer): void {
     {
       description:
         "Check if a website or API endpoint is up: returns the HTTP status code, its meaning and the response time",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
       inputSchema: z.object({
         url: z.url().describe("Full URL, e.g. https://example.com"),
       }),
