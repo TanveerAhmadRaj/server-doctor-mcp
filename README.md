@@ -3,6 +3,10 @@
 [![npm](https://img.shields.io/npm/v/server-doctor-mcp)](https://www.npmjs.com/package/server-doctor-mcp)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+<a href="https://glama.ai/mcp/servers/@TanveerAhmadRaj/server-doctor-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@TanveerAhmadRaj/server-doctor-mcp/badge" alt="server-doctor-mcp MCP server" />
+</a>
+
 An **MCP (Model Context Protocol) server** that gives AI assistants like Claude practical **server troubleshooting tools**.
 Ask your AI *"my container exited with 137, why?"* or *"is my site up?"*, and it can call these tools to find out.
 
