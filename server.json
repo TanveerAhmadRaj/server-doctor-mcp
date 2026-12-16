@@ -4,25 +4,24 @@
   "description": "Server troubleshooting tools for AI: exit codes, system info, URL checks, disk, processes, logs.",
   "repository": {
     "url": "https://github.com/TanveerAhmadRaj/server-doctor-mcp",
-    "source": "github",
-    "id": "1492847283"
+    "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "server-doctor-mcp",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "description": "Your API key for the service",
-          "isRequired": true,
+          "name": "LOG_DIR",
+          "description": "Folder that tail_log is allowed to read (default: ./logs)",
+          "isRequired": false,
           "format": "string",
-          "isSecret": true,
-          "name": "YOUR_API_KEY"
+          "isSecret": false
         }
       ]
     }
