@@ -2,10 +2,20 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
+import {
+  capLineLength,
+  redactSecrets,
+  stripControlChars,
+  wrapUntrusted,
+} from "../redact.js";
 
 const LOG_DIR = process.env.LOG_DIR ?? "logs";
 
-// NAYA: teesra parameter baseDir (test apna folder de sake; warna LOG_DIR)
+/** Control chars out, secrets masked, long lines capped — in that order. */
+function makeSafe(text: string): string {
+  return capLineLength(redactSecrets(stripControlChars(text)));
+}
+
 export async function tailLog(
   file: string,
   lines: number,
@@ -13,7 +23,7 @@ export async function tailLog(
 ): Promise<string> {
   let handle;
   try {
-    const base = await realpath(baseDir); // NAYA: LOG_DIR ki jagah baseDir
+    const base = await realpath(baseDir);
     const full = await realpath(path.resolve(base, file));
 
     if (!full.startsWith(base + path.sep)) {
@@ -28,9 +38,14 @@ export async function tailLog(
 
     const all = buf.toString("utf8").split("\n");
     if (all[all.length - 1] === "") all.pop();
-    return all.slice(-lines).join("\n") || "(file is empty)";
+
+    const tail = all.slice(-lines).join("\n");
+    return tail ? makeSafe(tail) : "(file is empty)";
   } catch (err) {
-    return `Could not read ${file}: ${err instanceof Error ? err.message : String(err)}`;
+    // `file` comes from the caller, so clean this message too.
+    return makeSafe(
+      `Could not read ${file}: ${err instanceof Error ? err.message : String(err)}`,
+    );
   } finally {
     await handle?.close();
   }
@@ -61,7 +76,9 @@ export function registerTailLogTool(server: McpServer): void {
       }),
     },
     async ({ file, lines }) => ({
-      content: [{ type: "text", text: await tailLog(file, lines) }], // tool: baseDir nahi diya → LOG_DIR
+      content: [
+        { type: "text", text: wrapUntrusted(await tailLog(file, lines)) },
+      ],
     }),
   );
 }

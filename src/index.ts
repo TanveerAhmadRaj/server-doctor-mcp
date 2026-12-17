@@ -9,7 +9,7 @@ import { registerTopProcessesTool } from "./tools/topProcesses.js";
 
 /* ---------- server ---------- */
 function buildServer(): McpServer {
-  const server = new McpServer({ name: "server-doctor", version: "0.1.0" });
+  const server = new McpServer({ name: "server-doctor", version: "0.2.0" });
 
   registerExitCodeTool(server);
   registerSystemInfoTool(server);

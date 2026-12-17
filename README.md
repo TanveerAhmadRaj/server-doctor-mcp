@@ -66,9 +66,21 @@ All tools are **read-only**: they never change anything on the server, and they 
 
 ## Security
 
-`tail_log` can only read files inside the allowed logs folder (`LOG_DIR`, default `./logs`).
-Paths are resolved with `realpath`, so `../.env`, absolute paths like `/etc/passwd` and symlinks that point outside are **refused** (path traversal protection).
-Inputs are validated with Zod before any handler runs.
+- All six tools are read-only. Nothing is written, deleted or executed.
+- `tail_log` can only read inside one folder (`LOG_DIR`, default `./logs`).
+  Paths are resolved with `realpath`, so `../` and symlinks pointing outside
+  the folder are refused.
+- Log text is treated as untrusted input before it reaches the model:
+  - secrets are masked: `Bearer` tokens, `password=` / `token=` / `api_key=`
+    values, JWTs, and `ghp_` / `sk_live_` / `AKIA` style keys
+  - ANSI escape sequences and other control characters are stripped
+  - very long lines are capped
+  - the output is wrapped in a block, with a random nonce, that marks it as
+    data and not instructions, so a log line cannot break out of the block
+    and pose as a command
+
+Redaction is a safety net, not a guarantee: logs should not contain secrets
+in the first place.
 
 ## How it works
 
